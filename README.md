@@ -78,6 +78,12 @@ reverse-engineering can continue.
 - Config: `caleon2mqtt.cfg` (JSON) holds the broker settings plus the
   room/subscriber/relay/aux-function name tables — all installation-specific
   mapping lives there, not in code.
+- Per-room topics: each room controller message (`ecsRcTset`,
+  `ecsRcTroom`, `ecsRcHumidity`, `ecsRcWheel`, `ecsRcSwitch`) also goes out
+  retained on `caleon/room/<room_index>/<function>`, e.g.
+  `caleon/room/7/ecsRcTset`, so a client that connects later gets every
+  room's latest set point and mode at once (`caleon/sensor` keeps only its
+  last message). The Caleon publishes a set point only when it changes.
 - Service: `caleon2mqtt.service` runs it as
   `caleon2mqtt -c /etc/default/caleon2mqtt` with auto-restart. `make install`
   drops the unit into `/etc/systemd/system/`; the installed config is at

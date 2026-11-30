@@ -97,6 +97,12 @@ static sbuf_t g_frame_buf;
  * capture_unknown even though they produce no MQTT event. */
 static bool g_frame_unrecognised = false;
 
+/* Set by a decoder whose event should also go out retained on a subtopic of
+ * its own -- room/<index>/<function> for the room controllers -- so that a
+ * subscriber that (re)connects gets every room's latest set point and mode,
+ * not only the last sensor message. Reset at the start of every decode(). */
+static char g_also_subtopic[64];
+
 static inline bool capture_active(void) { return g_debug || g_cap_all || g_cap_unknown; }
 
 __attribute__((format(printf, 1, 2))) static void dbg_out(const char *fmt, ...) {
@@ -1131,6 +1137,11 @@ static cJSON *decode_remotesensor(const frame_t *f, const char **subtopic, bool 
         const char *rn = cfg_room_name(ridx, rtyp);
         if (rn)
             cJSON_AddStringToObject(e, "room_name", rn);
+        /* the room controller functions (Tset, Humidity, Troom, Wheel,
+         * Switch): also retained per room, e.g. caleon/room/7/ecsRcTset --
+         * the others (Tflow, Flow, Outdoor) come with room 0 type 0 */
+        if (f->function_type >= 0x0C && f->function_type <= 0x10)
+            snprintf(g_also_subtopic, sizeof(g_also_subtopic), "room/%u/%s", ridx, fn);
     }
     *subtopic = "sensor";
     *retain   = g_cfg.mqtt_retain_sensors;
@@ -1416,6 +1427,7 @@ static cJSON *decode(const frame_t *f, const char **subtopic, bool *retain) {
     *subtopic            = NULL;
     *retain              = false;
     g_frame_unrecognised = false;
+    g_also_subtopic[0]   = '\0';
     print_prefix(f);
     switch (f->program_type) {
     case 0x0B:
@@ -1584,6 +1596,8 @@ int main(int argc, char **argv) {
             fflush(stdout);
         if (evt) {
             mqtt_publish(subtopic, evt, retain);
+            if (g_also_subtopic[0])
+                mqtt_publish(g_also_subtopic, evt, true);
             cJSON_Delete(evt);
         }
     }
