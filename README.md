@@ -87,7 +87,11 @@ reverse-engineering can continue.
   Likewise the CALEONbox's relays, aux functions and config slots: each also
   retained on `caleon/hc/relay/<n>`, `caleon/hc/sensor/<n>`,
   `caleon/hc/config/<n>` (from 2026-11-30; `caleon/hc/relay` etc. carry
-  them all, unretained). The heartbeat stays unretained: it's a sign of life.
+  them all, unretained). `caleon/sensor` itself is not retained
+  (`retain_sensors: false`, from 2026-11-30: its last message is just whichever
+  sensor spoke last). Each device's heartbeat is also retained on
+  `caleon/heartbeat/<device_subscriber_id>` (from 2026-11-30): its last sign of
+  life, with its `ts` - `caleon/heartbeat` carries every device's, unretained.
 - Service: `caleon2mqtt.service` runs it as
   `caleon2mqtt -c /etc/default/caleon2mqtt` with auto-restart. `make install`
   drops the unit into `/etc/systemd/system/`; the installed config is at

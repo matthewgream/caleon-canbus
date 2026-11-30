@@ -874,6 +874,10 @@ static cJSON *decode_controller(const frame_t *f, const char **subtopic, bool *r
         cJSON_AddNumberToObject(e, "device_variant", var);
         *subtopic = (f->function_type == 0x01) ? "heartbeat" : "reset";
         *retain   = false;
+        /* each device's heartbeat also retained on its own, e.g. caleon/heartbeat/181 -- its last sign
+         * of life, with its ts (caleon/heartbeat carries every device's, so its last would be anyone's) */
+        if (f->function_type == 0x01)
+            snprintf(g_also_subtopic, sizeof(g_also_subtopic), "heartbeat/%u", dev_sub);
     } else if (f->message_type == 0 /* MSG_REQUEST */ && strcmp(fn, "UNKNOWN") != 0) {
         /* Recognised CONTROLLER request -- our own polling sends one (and
          * real controllers send these too). Body convention is
