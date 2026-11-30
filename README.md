@@ -84,6 +84,10 @@ reverse-engineering can continue.
   `caleon/room/7/ecsRcTset`, so a client that connects later gets every
   room's latest set point and mode at once (`caleon/sensor` keeps only its
   last message). The Caleon publishes a set point only when it changes.
+  Likewise the CALEONbox's relays, aux functions and config slots: each also
+  retained on `caleon/hc/relay/<n>`, `caleon/hc/sensor/<n>`,
+  `caleon/hc/config/<n>` (from 2026-11-30; `caleon/hc/relay` etc. carry
+  them all, unretained). The heartbeat stays unretained: it's a sign of life.
 - Service: `caleon2mqtt.service` runs it as
   `caleon2mqtt -c /etc/default/caleon2mqtt` with auto-restart. `make install`
   drops the unit into `/etc/systemd/system/`; the installed config is at

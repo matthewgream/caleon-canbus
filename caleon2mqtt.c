@@ -98,9 +98,11 @@ static sbuf_t g_frame_buf;
 static bool g_frame_unrecognised = false;
 
 /* Set by a decoder whose event should also go out retained on a subtopic of
- * its own -- room/<index>/<function> for the room controllers -- so that a
- * subscriber that (re)connects gets every room's latest set point and mode,
- * not only the last sensor message. Reset at the start of every decode(). */
+ * its own -- room/<index>/<function> for the room controllers, hc/relay/<n>,
+ * hc/sensor/<n> and hc/config/<n> for the CALEONbox's relays, aux functions
+ * and config slots -- so that a subscriber that (re)connects gets each one's
+ * latest, not only the last message on the shared topic. Reset at the start
+ * of every decode(). */
 static char g_also_subtopic[64];
 
 static inline bool capture_active(void) { return g_debug || g_cap_all || g_cap_unknown; }
@@ -1275,6 +1277,7 @@ static cJSON *decode_heatingcontrol(const frame_t *f, const char **subtopic, __a
         if (n)
             cJSON_AddStringToObject(e, "name", n);
         *subtopic = "hc/sensor";
+        snprintf(g_also_subtopic, sizeof(g_also_subtopic), "hc/sensor/%u", sno); /* each one's latest, retained */
     } else if (f->function_type == 0x02 && f->dlc >= 4) {
         /* On the 0x8B channel the DLF_RELAY payload does NOT match the
          * SCBI rev-11 layout (which says byte1=mode, byte2=value%, ...).
@@ -1313,6 +1316,7 @@ static cJSON *decode_heatingcontrol(const frame_t *f, const char **subtopic, __a
         if (n)
             cJSON_AddStringToObject(e, "name", n);
         *subtopic = "hc/relay";
+        snprintf(g_also_subtopic, sizeof(g_also_subtopic), "hc/relay/%u", rno); /* each one's latest, retained */
     } else if (f->function_type == 0x00 || f->function_type == 0x05) {
         /* 0x8B fn=0x00 (General_Status) and fn=0x05 (offset write) share a
          * common 3-byte envelope on the local-sensor channels:
@@ -1413,6 +1417,7 @@ static cJSON *decode_heatingcontrol(const frame_t *f, const char **subtopic, __a
             cJSON_AddItemToArray(extra, cJSON_CreateNumber(f->data[i]));
         cJSON_AddItemToObject(e, "extra", extra);
         *subtopic = "hc/config";
+        snprintf(g_also_subtopic, sizeof(g_also_subtopic), "hc/config/%u", cno); /* each one's latest, retained */
     } else if (f->dlc > 0) {
         print_payload_raw(f, "Payload");
     } else {
