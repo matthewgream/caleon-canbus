@@ -722,7 +722,7 @@ static bool ecs_is_absent(int16_t v) { return v <= -30000; }
  *
  * raw  binary  app mode
  *   2  0010    regular
- *   8  1000    comfort
+ *   8  1000    turbo     (the app's "comfort"; the controller's own word, over Nabto)
  *   9  1001    holiday
  *  10  1010    eco
  *  15  1111    off       (frost protection)
@@ -734,7 +734,7 @@ static const char *rc_switch_mode_name(int v) {
     case 2:
         return "regular";
     case 8:
-        return "comfort";
+        return "turbo";
     case 9:
         return "holiday";
     case 10:
